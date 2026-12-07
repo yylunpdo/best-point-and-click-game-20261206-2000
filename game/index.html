@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mara and the Last Light</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #160f24; }
+  #stage { position: relative; width: 1280px; height: 720px; margin: 0 auto; overflow: hidden;
+    font-family: Georgia, 'Times New Roman', serif; user-select: none; }
+  #scene { position: absolute; inset: 0; width: 1280px; height: 720px; display: block; }
+  .hotspot { cursor: pointer; }
+  .hotspot .halo { fill: #ffd76a; opacity: 0; animation: pulse 2.2s ease-in-out infinite; }
+  .hotspot:hover .halo, .hotspot:focus .halo { opacity: 0.55; animation: none; }
+  .hotspot:hover .ring { stroke: #ffe9a8; stroke-width: 4; }
+  .ring { fill: none; stroke: #ffd76a; stroke-width: 2; stroke-dasharray: 7 6; opacity: 0.85; }
+  @keyframes pulse { 0%, 100% { opacity: 0.08; } 50% { opacity: 0.4; } }
+  @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+  @keyframes sway { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
+  @keyframes beamSweep { 0% { transform: rotate(-14deg); } 100% { transform: rotate(14deg); } }
+  #beam { transform-origin: 1075px 278px; animation: beamSweep 7s ease-in-out infinite alternate; }
+  #gullBody { animation: bob 3s ease-in-out infinite; transform-origin: 700px 520px; }
+  #mara { transition: transform 0.6s ease-in-out; }
+  body.shot * { animation: none !important; transition: none !important; }
+  #objective { position: absolute; top: 14px; left: 16px; color: #ffe9a8; background: rgba(16, 19, 26, 0.72);
+    border: 1px solid rgba(255, 215, 106, 0.55); border-radius: 8px; padding: 8px 14px; font-size: 17px; font-style: italic; }
+  #cursor-label { position: absolute; z-index: 30; pointer-events: none; display: none;
+    background: #10131a; color: #ffe9a8; border: 1px solid #ffd76a; border-radius: 6px;
+    padding: 4px 10px; font-size: 15px; font-style: italic; white-space: nowrap; }
+  #dialogue { position: absolute; left: 16px; right: 210px; bottom: 14px; min-height: 86px;
+    background: rgba(16, 19, 26, 0.88); border: 1px solid rgba(255, 215, 106, 0.6); border-radius: 10px;
+    padding: 12px 18px; color: #f5efe4; }
+  #dialogue .speaker { color: #ffd76a; font-weight: bold; font-size: 17px; letter-spacing: 0.5px; }
+  #dialogue .line { font-size: 20px; line-height: 1.45; margin-top: 4px; }
+  #inventory { position: absolute; right: 16px; bottom: 14px; width: 178px; min-height: 86px;
+    background: rgba(16, 19, 26, 0.88); border: 1px solid rgba(255, 215, 106, 0.6); border-radius: 10px;
+    padding: 10px 12px; color: #f5efe4; }
+  #inventory .title { font-size: 13px; letter-spacing: 2px; color: #ffd76a; text-transform: uppercase; margin-bottom: 8px; }
+  #inventory .slots { display: flex; gap: 10px; }
+  .slot { width: 64px; height: 64px; border: 2px solid rgba(255, 215, 106, 0.45); border-radius: 8px;
+    background: rgba(255, 255, 255, 0.06); cursor: pointer; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; }
+  .slot.selected { border-color: #ffd76a; background: rgba(255, 215, 106, 0.22); transform: translateY(-3px); }
+  .slot .name { font-size: 11px; margin-top: 3px; color: #ffe9a8; }
+  #title-card { position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; background: rgba(22, 15, 36, 0.45); cursor: pointer; }
+  #title-card h1 { color: #ffe9a8; font-size: 54px; margin: 0; letter-spacing: 2px; text-shadow: 0 3px 18px rgba(0,0,0,0.8); }
+  #title-card p { color: #f5efe4; font-size: 21px; font-style: italic; margin: 12px 0 0; text-shadow: 0 2px 10px rgba(0,0,0,0.8); }
+  #title-card .begin { color: #ffd76a; font-size: 17px; margin-top: 26px; border: 1px solid #ffd76a;
+    border-radius: 20px; padding: 8px 22px; }
+  #win-banner { position: absolute; top: 96px; left: 50%; transform: translateX(-50%); z-index: 15; display: none;
+    background: rgba(16, 19, 26, 0.9); border: 1px solid #ffd76a; border-radius: 12px; padding: 14px 30px;
+    color: #ffe9a8; font-size: 26px; text-align: center; }
+  #win-banner small { display: block; font-size: 16px; color: #f5efe4; margin-top: 6px; font-style: italic; }
+  #again { position: absolute; top: 196px; left: 50%; transform: translateX(-50%); z-index: 15; display: none;
+    background: #ffd76a; color: #160f24; border: none; border-radius: 20px; padding: 9px 24px;
+    font-size: 17px; font-family: Georgia, serif; cursor: pointer; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <svg id="scene" viewBox="0 0 1280 720" role="img" aria-label="A pier at dusk, a lighthouse on the rocks, a girl keeper and a gull">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#2b1b4d"/><stop offset="0.45" stop-color="#7a2e5d"/>
+        <stop offset="0.75" stop-color="#e2725b"/><stop offset="1" stop-color="#f7b267"/>
+      </linearGradient>
+      <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#274b5e"/><stop offset="1" stop-color="#0b2233"/>
+      </linearGradient>
+      <radialGradient id="sunGlow" cx="0.5" cy="0.5" r="0.5">
+        <stop offset="0" stop-color="#ffd76a" stop-opacity="0.9"/>
+        <stop offset="0.5" stop-color="#f7b267" stop-opacity="0.35"/>
+        <stop offset="1" stop-color="#f7b267" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="beamGrad" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#fff3c4" stop-opacity="0.95"/>
+        <stop offset="1" stop-color="#fff3c4" stop-opacity="0"/>
+      </linearGradient>
+      <linearGradient id="tower" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#e8dfc9"/><stop offset="0.5" stop-color="#f5efe4"/><stop offset="1" stop-color="#cfc4a8"/>
+      </linearGradient>
+      <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#7a5233"/><stop offset="1" stop-color="#54371f"/>
+      </linearGradient>
+    </defs>
+
+    <!-- sky, sun, sea -->
+    <rect x="0" y="0" width="1280" height="470" fill="url(#sky)"/>
+    <circle cx="880" cy="428" r="150" fill="url(#sunGlow)"/>
+    <circle cx="880" cy="428" r="46" fill="#ffd76a"/>
+    <ellipse cx="300" cy="120" rx="120" ry="18" fill="#5d2a55" opacity="0.7"/>
+    <ellipse cx="330" cy="138" rx="80" ry="12" fill="#5d2a55" opacity="0.55"/>
+    <ellipse cx="1080" cy="90" rx="110" ry="15" fill="#4a2350" opacity="0.7"/>
+    <rect x="0" y="470" width="1280" height="250" fill="url(#sea)"/>
+    <path d="M0 470 L1280 470 L1280 720 L0 720 Z" fill="none"/>
+    <g stroke="#f7b267" stroke-width="3" opacity="0.35">
+      <path d="M820 490 H940"/><path d="M800 520 H960"/><path d="M830 555 H930"/>
+      <path d="M770 595 H990"/><path d="M740 640 H1020"/>
+    </g>
+    <g stroke="#9fc3d4" stroke-width="2" opacity="0.3">
+      <path d="M60 520 q40 -10 80 0 t80 0 t80 0"/><path d="M180 600 q40 -10 80 0 t80 0"/>
+      <path d="M1080 540 q40 -10 80 0 t80 0"/><path d="M1120 630 q40 -10 80 0 t80 0"/>
+    </g>
+    <!-- distant headland -->
+    <path d="M0 470 L120 420 L260 452 L420 430 L520 470 Z" fill="#3a2a4d" opacity="0.85"/>
+
+    <!-- rocks and lighthouse -->
+    <path d="M960 720 L990 520 L1040 440 L1150 440 L1200 540 L1230 720 Z" fill="#3a3345"/>
+    <path d="M990 520 L1040 440 L1150 440 L1200 540 L1180 560 L1010 560 Z" fill="#2c2636"/>
+    <g id="towerGroup">
+      <path d="M1042 560 L1052 300 L1108 300 L1118 560 Z" fill="url(#tower)"/>
+      <path d="M1046 480 L1114 480 L1112 440 L1048 440 Z" fill="#c0392b"/>
+      <path d="M1049 380 L1111 380 L1109 340 L1051 340 Z" fill="#c0392b"/>
+      <rect x="1040" y="292" width="80" height="12" fill="#2c2636"/>
+      <rect x="1050" y="252" width="60" height="42" fill="#2c2636"/>
+      <g id="lampGlass">
+        <rect x="1056" y="258" width="48" height="30" fill="#2c3e50"/>
+        <line x1="1072" y1="258" x2="1072" y2="288" stroke="#2c2636" stroke-width="3"/>
+        <line x1="1088" y1="258" x2="1088" y2="288" stroke="#2c2636" stroke-width="3"/>
+      </g>
+      <circle id="lampGlow" cx="1080" cy="273" r="34" fill="#ffd76a" opacity="0"/>
+      <path d="M1046 252 L1114 252 L1104 236 L1056 236 Z" fill="#2c2636"/>
+    </g>
+    <g id="beam" opacity="0">
+      <polygon points="1080,273 330,150 330,330" fill="url(#beamGrad)"/>
+    </g>
+    <!-- lamp-room door (hotspot 1) -->
+    <g class="hotspot" id="hs-door" data-hotspot="door" tabindex="0">
+      <circle class="halo" cx="1080" cy="520" r="52"/>
+      <circle class="ring" cx="1080" cy="520" r="44"/>
+      <g id="doorGroup">
+        <g id="doorClosed">
+          <rect x="1062" y="486" width="36" height="74" rx="16" fill="#4a2f1d" stroke="#2c1c10" stroke-width="3"/>
+          <circle cx="1092" cy="526" r="4" fill="#ffd76a"/>
+        </g>
+        <g id="doorOpen" style="display:none">
+          <rect x="1062" y="486" width="36" height="74" rx="16" fill="#120c08" stroke="#2c1c10" stroke-width="3"/>
+          <rect x="1062" y="486" width="36" height="74" rx="16" fill="#ffd76a" opacity="0.18"/>
+          <path d="M1098 486 L1118 494 L1118 560 L1098 560 Z" fill="#4a2f1d" stroke="#2c1c10" stroke-width="2"/>
+        </g>
+      </g>
+    </g>
+
+    <!-- pier -->
+    <g>
+      <rect x="40" y="606" width="980" height="16" fill="url(#wood)"/>
+      <rect x="40" y="622" width="980" height="10" fill="#3d2716"/>
+      <g fill="#54371f">
+        <rect x="90" y="622" width="12" height="58"/><rect x="300" y="622" width="12" height="58"/>
+        <rect x="520" y="622" width="12" height="58"/><rect x="740" y="622" width="12" height="58"/>
+        <rect x="950" y="622" width="12" height="58"/>
+      </g>
+      <g stroke="#2c1c10" stroke-width="2" opacity="0.6">
+        <line x1="180" y1="606" x2="180" y2="622"/><line x1="380" y1="606" x2="380" y2="622"/>
+        <line x1="600" y1="606" x2="600" y2="622"/><line x1="820" y1="606" x2="820" y2="622"/>
+      </g>
+    </g>
+    <!-- tide pool -->
+    <ellipse cx="170" cy="686" rx="120" ry="24" fill="#1d4a5e"/>
+    <ellipse cx="170" cy="686" rx="96" ry="17" fill="#2a6b80" opacity="0.8"/>
+    <path d="M120 686 q25 -8 50 0 t50 0" stroke="#9fc3d4" stroke-width="2" fill="none" opacity="0.5"/>
+
+    <!-- gull Pip on a pier post (hotspot 2) -->
+    <g class="hotspot" id="hs-gull" data-hotspot="gull" tabindex="0">
+      <circle class="halo" cx="700" cy="520" r="54"/>
+      <circle class="ring" cx="700" cy="520" r="46"/>
+      <rect x="692" y="560" width="16" height="46" fill="#54371f"/>
+      <g id="gullBody">
+        <ellipse cx="700" cy="540" rx="26" ry="18" fill="#f7f5ee"/>
+        <circle cx="720" cy="524" r="12" fill="#f7f5ee"/>
+        <polygon points="730,524 744,528 730,531" fill="#e8a13c"/>
+        <circle cx="724" cy="521" r="2.4" fill="#160f24"/>
+        <path d="M682 534 q14 -12 30 -4 q-14 12 -30 4" fill="#d8d2c2"/>
+        <line x1="694" y1="556" x2="694" y2="566" stroke="#e8a13c" stroke-width="3"/>
+        <line x1="706" y1="556" x2="706" y2="566" stroke="#e8a13c" stroke-width="3"/>
+      </g>
+    </g>
+
+    <!-- the lamp (hotspot 3) -->
+    <g class="hotspot" id="hs-lamp" data-hotspot="lamp" tabindex="0">
+      <circle class="halo" cx="1080" cy="273" r="56"/>
+      <circle class="ring" cx="1080" cy="273" r="48"/>
+    </g>
+
+    <!-- Mara, the keeper -->
+    <g id="mara" transform="translate(300, 0)">
+      <g id="maraWalk">
+        <ellipse cx="0" cy="612" rx="26" ry="6" fill="#000" opacity="0.3"/>
+        <path d="M-14 612 L-12 566 Q-12 548 0 548 Q12 548 12 566 L14 612 L6 612 L2 570 L-2 570 L-6 612 Z" fill="#f2c230"/>
+        <path d="M-12 566 Q0 556 12 566 L12 578 Q0 570 -12 578 Z" fill="#d43d2a"/>
+        <circle cx="0" cy="536" r="13" fill="#f2c9a0"/>
+        <path d="M-13 534 Q-13 520 0 520 Q13 520 13 534 Q13 526 0 526 Q-13 526 -13 534 Q-10 542 0 542 Q10 542 13 534 L13 540 Q8 552 0 552 Q-8 552 -13 540 Z" fill="#2a1f1a"/>
+        <path d="M-13 540 Q0 548 14 538 L16 544 Q6 556 -12 550 Z" fill="#d43d2a"/>
+        <rect x="-16" y="606" width="9" height="7" rx="2" fill="#4a2f1d"/>
+        <rect x="7" y="606" width="9" height="7" rx="2" fill="#4a2f1d"/>
+      </g>
+    </g>
+  </svg>
+
+  <div id="objective">Light the lamp before the tide comes in.</div>
+  <div id="cursor-label"></div>
+  <div id="win-banner">The light is back!<small>The ships are safe tonight.</small></div>
+  <button id="again" type="button">Play again</button>
+  <div id="dialogue"><div class="speaker" id="speaker">Mara</div><div class="line" id="line">The lamp is dark. The tide is coming in. I have to light it tonight.</div></div>
+  <div id="inventory"><div class="title">Inventory</div><div class="slots" id="slots"></div></div>
+  <div id="title-card">
+    <h1>MARA AND THE LAST LIGHT</h1>
+    <p>A tiny point-and-click tale of one keeper, one gull, and a lamp gone dark.</p>
+    <div class="begin">Click anywhere to begin</div>
+  </div>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
